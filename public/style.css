@@ -140,3 +140,20 @@ button {
   #gas { width: 120px; height: 120px; border-radius: 50%; font-size: 26px; }
   #help { display: none; }
 }
+
+@media (orientation: portrait) and (max-width: 760px) {
+  /* Phones held upright: a tall game screen that fills most of the phone. */
+  #wrap { justify-content: flex-start; gap: 8px; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  #screen { width: 100%; }
+  #game {
+    width: 100%;
+    aspect-ratio: auto;
+    height: calc(100vh - 128px);
+    height: calc(100svh - 128px);
+    max-height: calc(100vw * 1.75);
+    border-width: 3px;
+  }
+  #controls { width: 100%; padding: 0 4px; }
+  #gas { width: 58%; height: 88px; font-size: 32px; }
+  #help { display: none; }
+}
