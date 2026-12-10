@@ -1,0 +1,97 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0b0620;
+  color: #f7e9ff;
+  font-family: "Courier New", Courier, monospace;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#wrap {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+}
+
+#game {
+  display: block;
+  width: min(96vw, calc((100vh - 150px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border: 4px solid #ff2e88;
+  box-shadow: 0 0 0 4px #2b1259, 0 0 32px #ff2e8866;
+  background: #000;
+  touch-action: none;
+}
+
+#controls {
+  width: min(96vw, calc((100vh - 150px) * 16 / 9));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+button {
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#gas {
+  flex: 0 0 auto;
+  width: 160px;
+  height: 72px;
+  font-size: 30px;
+  letter-spacing: 4px;
+  color: #1a0a00;
+  background: #ffd23f;
+  border: 4px solid #fff3b0;
+  border-bottom-color: #b8860b;
+  border-right-color: #b8860b;
+  box-shadow: 0 6px 0 #7a4c00;
+}
+
+#gas.down {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 #7a4c00;
+  background: #ff9a1f;
+}
+
+#mute {
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: #3fd0ff;
+  background: #140b33;
+  border: 3px solid #3fd0ff;
+}
+
+#help {
+  margin: 0;
+  max-width: 640px;
+  text-align: center;
+  font-size: 13px;
+  color: #a990d6;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Phones held sideways: put the gas button beside the screen. */
+  #wrap { flex-direction: row; gap: 10px; }
+  #game { width: min(78vw, calc((100vh - 44px) * 16 / 9)); }
+  #controls { width: auto; flex-direction: column-reverse; }
+  #gas { width: 120px; height: 120px; border-radius: 50%; font-size: 26px; }
+  #help { display: none; }
+}
