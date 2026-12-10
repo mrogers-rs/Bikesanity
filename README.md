@@ -62,6 +62,7 @@ Workers & Pages → Create → **Pages** tab → Connect to Git → pick this re
 ## Files
 
 - `public/index.html`: page and on-screen controls
+- `public/icons/`, `public/manifest.webmanifest`: app icon (SVG source plus PNG sizes) and home-screen install info
 - `public/style.css`: layout, retro styling, mobile landscape layout
 - `functions/api/scores.js`: global high score API
 - `public/game.js`: game loop, physics, camera and slow motion, vector-drawn bike and rider poses, bitmap font, and a synthesized motorcycle engine (no image or audio files)
