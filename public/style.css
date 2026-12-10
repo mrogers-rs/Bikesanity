@@ -73,8 +73,6 @@ html, body {
   display: block;
   width: min(96vw, calc((100vh - 150px) * 16 / 9));
   aspect-ratio: 16 / 9;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
   border: 4px solid #ff2e88;
   box-shadow: 0 0 0 4px #2b1259, 0 0 32px #ff2e8866;
   background: #000;

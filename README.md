@@ -2,7 +2,9 @@
 
 An original 80s-arcade-style bike jump game for the browser.
 
-Hold **GAS** to build speed down the run-up, launch off the ramp, clear the crevasse and land on the far ramp. Every level the crevasse is a different width, so you need a different launch speed: too slow and you fall in, too fast and you overshoot the landing ramp and crash. Land near the green pennant for a bonus, and nail it for a PERFECT LANDING.
+Hold **GAS** to build speed over the rolling hills of the run-up, launch off the ramp, clear the crevasse and land on the far ramp. Every level the crevasse is a different width and the hills are reshuffled (and get bigger), so you have to feather the gas to hit the right launch speed: too slow and you fall in, too fast and you overshoot the landing ramp and crash. Land near the green pennant for a bonus, and nail it for a PERFECT LANDING.
+
+As you reach the ramp the camera zooms in, and the jump plays in slow motion. Watch the rider: what they do in mid-air gives away how the landing is going to go.
 
 ## Controls
 
@@ -62,4 +64,4 @@ Workers & Pages → Create → **Pages** tab → Connect to Git → pick this re
 - `public/index.html`: page and on-screen controls
 - `public/style.css`: layout, retro styling, mobile landscape layout
 - `functions/api/scores.js`: global high score API
-- `public/game.js`: game loop, physics, pixel sprites, bitmap font and synthesized sound (no image or audio files)
+- `public/game.js`: game loop, physics, camera and slow motion, vector-drawn bike and rider poses, bitmap font, and a synthesized motorcycle engine (no image or audio files)
