@@ -12,19 +12,33 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let S = 1;
+  // On tall screens (phones held upright) the view grows taller than the
+  // 320x180 frame: VH is the visible height, FY centres the frame in it, and
+  // BZ zooms the world in a little so the bike is bigger.
+  let VH = H, FY = 0, OY = 0, BZ = 1, gradsReady = false;
+  // Effective world zoom; on tall screens the jump zoom is toned down because
+  // the base zoom is already high.
+  const ez = z => BZ * (1 + (z - 1) * (BZ > 1 ? 0.45 : 1));
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pw = Math.max(320, Math.min(2560, Math.round(rect.width * dpr)));
-    if (canvas.width !== pw) {
+    const vh = clamp(Math.round(rect.height / rect.width * W), H, 560);
+    const ph = Math.round(pw * vh / W);
+    if (canvas.width !== pw || canvas.height !== ph) {
       canvas.width = pw;
-      canvas.height = Math.round(pw * H / W);
+      canvas.height = ph;
+      VH = vh;
+      FY = (VH - H) * 0.62;
+      OY = (VH - H) * 0.5;
+      BZ = VH > H + 20 ? Math.min(1.75, 1 + (VH - H) / 220) : 1;
+      if (gradsReady) buildGradients();
     }
     S = canvas.width / W;
   }
   window.addEventListener('resize', resize);
-  resize();
 
   // ---------- World and physics (world pixels, seconds) ----------
   const G = 360;            // gravity
@@ -49,6 +63,8 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+  resize();
 
   function hillAmp(level) { return Math.min(4.5 + level * 1.1, 10); }
 
@@ -764,7 +780,7 @@
     } else {
       tz = 1; tx = bike.x + 50; ty = H / 2;
     }
-    tx = Math.max(tx, W / 2 / tz - 20);
+    tx = Math.max(tx, W / 2 / ez(tz) - 20);
     const k = Math.min(1, realDt * (state === 'air' ? 5 : 3.5));
     cam.z += (tz - cam.z) * Math.min(1, realDt * 2.6);
     cam.x += (tx - cam.x) * k;
@@ -773,7 +789,7 @@
 
   // ---------- Drawing ----------
   function seeded(n) { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
-  const STARS = Array.from({ length: 70 }, (_, i) => ({ x: seeded(i) * 640, y: seeded(i + 99) * 60, r: 0.3 + seeded(i + 7) * 0.5 }));
+  const STARS = Array.from({ length: 110 }, (_, i) => ({ x: seeded(i) * 640, y: seeded(i + 99) * 60 - (i % 3) * 70, r: 0.3 + seeded(i + 7) * 0.5 }));
   const MOUNTAINS = Array.from({ length: 33 }, (_, i) => 26 + seeded(i) * 30 + (i % 4 === 0 ? 12 : 0));
   MOUNTAINS[32] = MOUNTAINS[0];
   const HILLS = Array.from({ length: 25 }, (_, i) => 10 + seeded(i + 300) * 16);
@@ -781,7 +797,7 @@
   const CLOUDS = Array.from({ length: 6 }, (_, i) => ({ x: seeded(i + 50) * 700, y: 22 + seeded(i + 60) * 40, w: 30 + seeded(i + 70) * 40 }));
   const CROWD_COLORS = ['#ff4f9a', '#ffd23f', '#5cff8a', '#7fe3ff', '#ff9a1f', '#c08bff', '#ffffff'];
 
-  let skyGrad, sunGlow, groundGrad, crevGrad, vignette;
+  let skyGrad = null, sunGlow, groundGrad, crevGrad, vignette;
   function buildGradients() {
     skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND);
     skyGrad.addColorStop(0, '#0c0a2a');
@@ -802,19 +818,21 @@
     crevGrad.addColorStop(0, '#36295c');
     crevGrad.addColorStop(0.4, '#140d2c');
     crevGrad.addColorStop(1, '#020107');
-    vignette = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62);
+    vignette = ctx.createRadialGradient(W / 2, VH / 2, Math.min(VH, W) * 0.45, W / 2, VH / 2, Math.max(W, VH) * 0.62);
     vignette.addColorStop(0, 'rgba(0,0,0,0)');
     vignette.addColorStop(1, 'rgba(10,0,25,0.5)');
   }
   buildGradients();
+  gradsReady = true;
 
   function drawBackground() {
     const px = cam.x - 210;
     const bz = 1 + (cam.z - 1) * 0.12;
     ctx.save();
+    ctx.translate(0, FY);
     ctx.translate(W / 2, H / 2); ctx.scale(bz, bz); ctx.translate(-W / 2, -H / 2);
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(-40, -40, W + 80, GROUND + 60);
+    ctx.fillRect(-40, -FY - 60, W + 80, GROUND + FY + 100);
     ctx.fillStyle = '#ffffff';
     for (const s of STARS) {
       const x = ((s.x - px * 0.03) % 640 + 640) % 640;
@@ -850,20 +868,20 @@
     g.addColorStop(0, colors[1]); g.addColorStop(1, colors[0]);
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(-40, baseY + 40);
+    ctx.moveTo(-40, baseY + 400);
     for (let sx = -40; sx <= W + 40; sx += 2) {
       const wx = ((sx + off) % span + span) % span;
       const i = Math.floor(wx / step), f = (wx % step) / step;
       const fs = f * f * (3 - 2 * f);
       ctx.lineTo(sx, baseY - lerp(heights[i], heights[i + 1], fs));
     }
-    ctx.lineTo(W + 40, baseY + 40);
+    ctx.lineTo(W + 40, baseY + 400);
     ctx.closePath();
     ctx.fill();
   }
 
   function viewRange() {
-    const half = W / 2 / cam.z;
+    const half = W / 2 / (ez(cam.z));
     return [cam.x - half - 10, cam.x + half + 10];
   }
 
@@ -1200,7 +1218,7 @@
   }
 
   function worldToScreen(x, y) {
-    return [(x - cam.x) * cam.z + W / 2, (y - cam.y) * cam.z + H / 2];
+    return [(x - cam.x) * ez(cam.z) + W / 2, (y - cam.y) * ez(cam.z) + FY + H / 2];
   }
 
   function drawSpeechBubble() {
@@ -1209,7 +1227,7 @@
     const txt = gesture.t < 0.55 ? gesture.lines[0] : gesture.lines[1];
     const [sx, sy] = worldToScreen(bike.x + 4, bike.y - 36);
     const w = textWidth(txt) + 8, h = 13;
-    const x = clamp(sx - w / 2, 4, W - w - 4), y = clamp(sy - h, 26, H - h - 16);
+    const x = clamp(sx - w / 2, 4, W - w - 4), y = clamp(sy - h, 26, VH - h - 16);
     const tail = clamp(sx, x + 6, x + w - 6);
     const pop = 1 + Math.max(0, 0.15 - (gesture.t % 0.55)) * 1.5;
     ctx.save();
@@ -1287,9 +1305,9 @@
   }
 
   function dim(a) {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
+    const g = ctx.createLinearGradient(0, -OY, 0, VH - OY);
     g.addColorStop(0, `rgba(12,8,36,${a})`); g.addColorStop(1, `rgba(12,8,36,${a * 0.6})`);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = g; ctx.fillRect(0, -OY, W, VH);
   }
 
   function drawTitle() {
@@ -1324,8 +1342,9 @@
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 10, (Math.random() - 0.5) * shake * 10);
     drawBackground();
     ctx.save();
-    ctx.translate(W / 2, H / 2);
-    ctx.scale(cam.z, cam.z);
+    ctx.translate(W / 2, FY + H / 2);
+    const zz = ez(cam.z);
+    ctx.scale(zz, zz);
     ctx.translate(-cam.x, -cam.y);
     drawGround();
     drawRamp(RAMP_START, LIP_X, true);
@@ -1338,11 +1357,12 @@
     const lb = clamp((1 - timeScale) / 0.7, 0, 1) * 12;
     if (lb > 0.2) {
       ctx.fillStyle = '#05030c';
-      ctx.fillRect(0, 0, W, lb); ctx.fillRect(0, H - lb, W, lb);
+      ctx.fillRect(0, 0, W, lb); ctx.fillRect(0, VH - lb, W, lb);
     }
-    ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, VH);
     drawSpeechBubble();
     drawHud();
+    ctx.translate(0, OY);
     if (state === 'title') drawTitle();
     else if (state === 'over' || state === 'entry') drawOver();
     else drawBanner();
