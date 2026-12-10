@@ -254,8 +254,42 @@
   // ---------- Sound: a synthesized twin-cylinder motorcycle ----------
   const Sound = {
     ac: null, muted: false,
+    // Phones only let audio start inside a tap, and iPhones keep web audio
+    // silent while the ring/silent switch is on. unlock() runs on every tap
+    // and key press until audio is running: it resumes the audio context,
+    // plays a silent blip, and asks the phone to treat the game as media
+    // playback so it isn't silenced by the switch.
+    unlock() {
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+      } catch (e) { /* not supported */ }
+      this.init();
+      if (!this.ac) return;
+      if (this.ac.state !== 'running') this.ac.resume().catch(() => {});
+      try {
+        const b = this.ac.createBuffer(1, 1, this.ac.sampleRate);
+        const src = this.ac.createBufferSource();
+        src.buffer = b; src.connect(this.ac.destination); src.start(0);
+      } catch (e) { /* ignore */ }
+      if (!this.mediaEl) {
+        // A looping silent <audio> element moves older iPhones onto the media
+        // channel, which ignores the silent switch.
+        const rate = 8000, n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+        const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+        str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+        str(36, 'data'); v.setUint32(40, n, true);
+        for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+        const el = this.mediaEl = document.createElement('audio');
+        el.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+        el.loop = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
+      }
+      if (this.mediaEl.paused) this.mediaEl.play().catch(() => {});
+    },
+    running() { return !!this.ac && this.ac.state === 'running' && this.mediaEl && !this.mediaEl.paused; },
     init() {
-      if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
+      if (this.ac) return;
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ac = this.ac = new AC();
@@ -356,8 +390,16 @@
   const gasBtn = document.getElementById('gas');
   const muteBtn = document.getElementById('mute');
 
+  const unlockAudio = () => { if (!Sound.running()) Sound.unlock(); };
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+    window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Sound.ac && Sound.ac.state !== 'running') Sound.ac.resume().catch(() => {});
+  });
+
   function gasDown() {
-    Sound.init();
+    unlockAudio();
     if (!gasHeld) gasPressed = true;
     gasHeld = true;
     gasBtn.classList.add('down');
