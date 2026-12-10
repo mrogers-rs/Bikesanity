@@ -10,7 +10,21 @@
 </head>
 <body>
   <main id="wrap">
-    <canvas id="game" width="320" height="180" aria-label="BikeSanity game screen"></canvas>
+    <div id="screen">
+      <canvas id="game" width="320" height="180" aria-label="BikeSanity game screen"></canvas>
+      <form id="entry" hidden autocomplete="off">
+        <div class="entry-title">NEW HIGH SCORE!</div>
+        <div id="entry-score"></div>
+        <label for="initials">ENTER YOUR INITIALS</label>
+        <input id="initials" name="initials" maxlength="3" minlength="3" required pattern="[A-Za-z]{3}"
+               autocapitalize="characters" spellcheck="false" inputmode="text" enterkeyhint="done" placeholder="AAA">
+        <div id="entry-error" role="alert"></div>
+        <div class="entry-buttons">
+          <button type="submit" id="entry-save">SAVE</button>
+          <button type="button" id="entry-skip">SKIP</button>
+        </div>
+      </form>
+    </div>
     <div id="controls">
       <button id="mute" type="button" aria-label="Toggle sound">SOUND ON</button>
       <button id="gas" type="button" aria-label="Gas">GAS</button>

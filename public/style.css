@@ -22,12 +22,57 @@ html, body {
   padding: 8px;
 }
 
+#screen {
+  position: relative;
+}
+
+#entry {
+  position: absolute;
+  inset: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(11, 6, 32, 0.88);
+  text-align: center;
+  font-weight: bold;
+}
+#entry[hidden] { display: none; }
+.entry-title { color: #ffd23f; font-size: clamp(18px, 5vw, 34px); text-shadow: 3px 3px 0 #ff2e88; letter-spacing: 2px; }
+#entry-score { color: #fff; font-size: clamp(14px, 3vw, 20px); }
+#entry label { color: #3fd0ff; font-size: clamp(12px, 2.4vw, 16px); }
+#initials {
+  width: 4.2em;
+  font-family: inherit;
+  font-weight: bold;
+  font-size: clamp(28px, 7vw, 48px);
+  letter-spacing: 0.3em;
+  padding: 2px 0 2px 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #5cff8a;
+  background: #000;
+  border: 3px solid #5cff8a;
+  outline: none;
+  caret-color: #5cff8a;
+}
+#entry-error { color: #ff2e88; min-height: 1.2em; font-size: 14px; }
+.entry-buttons { display: flex; gap: 12px; }
+.entry-buttons button {
+  font-size: 18px;
+  padding: 6px 18px;
+  border: 3px solid currentColor;
+  background: #140b33;
+}
+#entry-save { color: #ffd23f; }
+#entry-skip { color: #a990d6; }
+.entry-buttons button:disabled { opacity: 0.5; }
+
 #game {
   display: block;
   width: min(96vw, calc((100vh - 150px) * 16 / 9));
   aspect-ratio: 16 / 9;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
   border: 4px solid #ff2e88;
   box-shadow: 0 0 0 4px #2b1259, 0 0 32px #ff2e8866;
   background: #000;
