@@ -345,11 +345,13 @@
   }
 
   const GAS_KEYS = new Set(['Space', 'ArrowUp', 'ArrowRight', 'KeyW', 'KeyD', 'Enter']);
+  const typing = e => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON');
   window.addEventListener('keydown', e => {
+    if (typing(e)) return;
     if (GAS_KEYS.has(e.code)) { e.preventDefault(); if (!e.repeat) gasDown(); }
     else if (e.code === 'KeyM') toggleMute();
   });
-  window.addEventListener('keyup', e => { if (GAS_KEYS.has(e.code)) { e.preventDefault(); gasUp(); } });
+  window.addEventListener('keyup', e => { if (typing(e)) return; if (GAS_KEYS.has(e.code)) { e.preventDefault(); gasUp(); } });
   window.addEventListener('blur', gasUp);
 
   for (const el of [gasBtn, canvas]) {
@@ -415,7 +417,8 @@
         try { localStorage.setItem('bikesanity.hi', String(hi)); } catch (e) { /* ignore */ }
       }
       Sound.over();
-      setState('over');
+      if (qualifies(score)) openEntry();
+      else setState('over');
     } else {
       startLevel(course.gap);
       banner = { lines: [[`${lives} ${lives === 1 ? 'BIKE' : 'BIKES'} LEFT`, '#ff2e88', 2], [`GAP ${Math.round(course.gap / PX_PER_FT)} FT`, '#3fd0ff', 1]], t: 2.2 };
@@ -485,6 +488,84 @@
     };
     setState('landed');
   }
+
+  // ---------- Global high score board ----------
+  const TOP = 10;
+  let board = null;           // null until the server answers (or if offline)
+  let myRank = 0;
+  const entryForm = document.getElementById('entry');
+  const entryInput = document.getElementById('initials');
+  const entryError = document.getElementById('entry-error');
+  const entrySave = document.getElementById('entry-save');
+
+  async function fetchBoard() {
+    try {
+      const r = await fetch('api/scores', { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (Array.isArray(d.scores)) board = d.scores;
+    } catch (e) { /* offline or opened from a file: no global board */ }
+  }
+
+  function qualifies(s) {
+    return board !== null && s > 0 && (board.length < TOP || s > board[board.length - 1].score);
+  }
+
+  function openEntry() {
+    gasUp();
+    setState('entry');
+    myRank = 0;
+    document.getElementById('entry-score').textContent = `SCORE ${score}  LEVEL ${level}`;
+    entryError.textContent = '';
+    entrySave.disabled = false;
+    try { entryInput.value = localStorage.getItem('bikesanity.initials') || ''; } catch (e) { entryInput.value = ''; }
+    entryForm.hidden = false;
+    setTimeout(() => { entryInput.focus(); entryInput.select(); }, 50);
+  }
+
+  function closeEntry() {
+    entryForm.hidden = true;
+    entryInput.blur();
+    gasUp();
+    setState('over');
+  }
+
+  entryInput.addEventListener('input', () => {
+    const clean = entryInput.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+    if (clean !== entryInput.value) entryInput.value = clean;
+    entryError.textContent = '';
+  });
+
+  entryForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const initials = entryInput.value.toUpperCase();
+    if (!/^[A-Z]{3}$/.test(initials)) { entryError.textContent = 'TYPE 3 LETTERS'; return; }
+    entrySave.disabled = true;
+    entryError.textContent = '';
+    try {
+      const r = await fetch('api/scores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initials, score, level }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        entryError.textContent = String(d.error || 'COULD NOT SAVE').toUpperCase();
+        entrySave.disabled = false;
+        return;
+      }
+      try { localStorage.setItem('bikesanity.initials', initials); } catch (err) { /* ignore */ }
+      if (Array.isArray(d.scores)) board = d.scores;
+      closeEntry();
+      myRank = d.rank || 0;
+    } catch (err) {
+      entryError.textContent = 'NO CONNECTION. TRY AGAIN.';
+      entrySave.disabled = false;
+    }
+  });
+  document.getElementById('entry-skip').addEventListener('click', closeEntry);
+
+  fetchBoard();
 
   // ---------- Update ----------
   function update(dt) {
@@ -568,8 +649,11 @@
         if (stateT > 2.4) loseLife();
         break;
 
+      case 'entry':
+        break;
+
       case 'over':
-        if (pressed && stateT > 1.2) setState('title');
+        if (pressed && stateT > 1.2) { setState('title'); fetchBoard(); }
         break;
     }
 
@@ -587,7 +671,7 @@
     // Camera follows the bike but keeps the crevasse in view while airborne.
     let target = bike.x - 110;
     if (state === 'crash' && rider) target = (bike.x + rider.x) / 2 - W / 2;
-    if (state === 'title' || state === 'over') target = LIP_X - 150 + Math.sin(time * 0.3) * 60;
+    if (state === 'title' || state === 'over' || state === 'entry') target = LIP_X - 150 + Math.sin(time * 0.3) * 60;
     target = Math.max(0, Math.min(target, Math.max(course.landEnd + 160, bike.x + 120, rider ? rider.x + 60 : 0) - W));
     camX += (target - camX) * Math.min(1, dt * 6);
   }
@@ -788,26 +872,47 @@
     }
   }
 
+  function drawBoard(y, highlightRank) {
+    drawText('WORLD TOP 10', W / 2, y, '#ffd23f', 1, 'center');
+    y += 11;
+    if (!board || board.length === 0) {
+      drawText(board ? 'NO SCORES YET. BE THE FIRST!' : 'BOARD OFFLINE', W / 2, y + 10, '#a990d6', 1, 'center');
+      return;
+    }
+    for (let i = 0; i < board.length; i++) {
+      const row = board[i], col = i < 5 ? 0 : 1, r = i % 5;
+      const x = col === 0 ? 30 : 170;
+      const color = i + 1 === highlightRank ? '#5cff8a' : i === 0 ? '#ffd23f' : '#ffffff';
+      drawText(`${String(i + 1).padStart(2, ' ')} ${row.initials} ${pad(row.score, 6)}`, x, y + r * 10, color);
+    }
+  }
+
   function drawTitle() {
     ctx.fillStyle = 'rgba(11,6,32,0.55)';
-    ctx.fillRect(0, 20, W, GROUND - 20);
+    ctx.fillRect(0, 20, W, H - 20);
     const wob = Math.round(Math.sin(time * 3) * 2);
-    drawText('BIKESANITY', W / 2 + 2, 34 + wob + 2, '#2b1259', 3, 'center', null);
-    drawText('BIKESANITY', W / 2, 34 + wob, '#ffd23f', 3, 'center', '#ff2e88');
-    drawText('HOLD GAS TO BUILD SPEED', W / 2, 66, '#3fd0ff', 1, 'center');
-    drawText('CLEAR THE CREVASSE, LAND ON THE RAMP', W / 2, 76, '#3fd0ff', 1, 'center');
-    drawText('TOO SLOW: YOU FALL. TOO FAST: YOU CRASH.', W / 2, 86, '#ffffff', 1, 'center');
-    if (Math.floor(time * 2) % 2 === 0) drawText('PRESS GAS TO START', W / 2, 104, '#5cff8a', 1, 'center');
+    const showBoard = board !== null && Math.floor(time / 6) % 2 === 1;
+    const ty = showBoard ? 26 : 34;
+    drawText('BIKESANITY', W / 2 + 2, ty + wob + 2, '#2b1259', 3, 'center', null);
+    drawText('BIKESANITY', W / 2, ty + wob, '#ffd23f', 3, 'center', '#ff2e88');
+    if (showBoard) {
+      drawBoard(56, 0);
+    } else {
+      drawText('HOLD GAS TO BUILD SPEED', W / 2, 66, '#3fd0ff', 1, 'center');
+      drawText('CLEAR THE CREVASSE, LAND ON THE RAMP', W / 2, 76, '#3fd0ff', 1, 'center');
+      drawText('TOO SLOW: YOU FALL. TOO FAST: YOU CRASH.', W / 2, 86, '#ffffff', 1, 'center');
+    }
+    if (Math.floor(time * 2) % 2 === 0) drawText('PRESS GAS TO START', W / 2, showBoard ? 120 : 104, '#5cff8a', 1, 'center');
   }
 
   function drawOver() {
-    ctx.fillStyle = 'rgba(11,6,32,0.6)';
-    ctx.fillRect(0, 20, W, GROUND - 20);
-    drawText('GAME OVER', W / 2, 40, '#ff2e88', 3, 'center');
-    drawText(`SCORE ${score}`, W / 2, 72, '#ffffff', 1, 'center');
-    drawText(`REACHED LEVEL ${level}`, W / 2, 82, '#ffd23f', 1, 'center');
-    if (score >= hi && score > 0) drawText('NEW HIGH SCORE!', W / 2, 94, '#5cff8a', 1, 'center');
-    if (stateT > 1.2 && Math.floor(time * 2) % 2 === 0) drawText('PRESS GAS', W / 2, 110, '#3fd0ff', 1, 'center');
+    ctx.fillStyle = 'rgba(11,6,32,0.7)';
+    ctx.fillRect(0, 20, W, H - 20);
+    drawText('GAME OVER', W / 2, 26, '#ff2e88', 2, 'center');
+    drawText(`SCORE ${score}   LEVEL ${level}`, W / 2, 44, '#ffffff', 1, 'center');
+    if (board !== null) drawBoard(60, myRank);
+    else if (score >= hi && score > 0) drawText('NEW HIGH SCORE!', W / 2, 70, '#5cff8a', 1, 'center');
+    if (stateT > 1.2 && Math.floor(time * 2) % 2 === 0) drawText('PRESS GAS', W / 2, 128, '#3fd0ff', 1, 'center');
   }
 
   function draw() {
@@ -818,12 +923,12 @@
     drawRamp(RAMP_START, LIP_X, LIP_Y, true);
     drawRamp(course.gapEnd, course.landEnd, LIP_Y, false);
     drawProps();
-    if (state !== 'title' && state !== 'over') drawBike();
+    if (state !== 'title' && state !== 'over' && state !== 'entry') drawBike();
     drawParticles();
     ctx.restore();
     drawHud();
     if (state === 'title') drawTitle();
-    else if (state === 'over') drawOver();
+    else if (state === 'over' || state === 'entry') drawOver();
     else drawBanner();
     // Scanlines for a CRT feel
     ctx.fillStyle = 'rgba(0,0,0,0.12)';
@@ -845,6 +950,6 @@
   // Read-only hooks for automated tests.
   window.BikeSanity = {
     simulate, makeCourse, MIN_GAP, MAX_GAP, PX_PER_FT,
-    snapshot: () => ({ state, level, lives, score, gap: course.gap, x: bike.x, v: bike.v, result: lastResult }),
+    snapshot: () => ({ board, state, level, lives, score, gap: course.gap, x: bike.x, v: bike.v, result: lastResult }),
   };
 })();
