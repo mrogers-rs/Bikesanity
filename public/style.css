@@ -26,6 +26,26 @@ html, body {
   position: relative;
 }
 
+#home-link {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  font-weight: bold;
+  font-size: clamp(11px, 2.2vw, 16px);
+  letter-spacing: 1px;
+  white-space: nowrap;
+  color: #ffd23f;
+  text-decoration: none;
+  background: rgba(12, 8, 36, 0.75);
+  border: 2px solid #ffd23f;
+  border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+#home-link:hover, #home-link:focus-visible { background: #ffd23f; color: #1a0a00; outline: none; }
+#home-link[hidden] { display: none; }
+
 #entry {
   position: absolute;
   inset: 4px;

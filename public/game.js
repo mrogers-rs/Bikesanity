@@ -1411,6 +1411,9 @@
   }
 
   // ---------- Main loop (fixed physics step, scaled for slow motion) ----------
+  const homeLink = document.getElementById('home-link');
+  // Taps on the link must not count as gas.
+  for (const ev of ['pointerdown', 'pointerup']) homeLink.addEventListener(ev, e => e.stopPropagation());
   const STEP = 1 / 240;
   let acc = 0, last = performance.now();
   function frame(now) {
@@ -1426,6 +1429,8 @@
     updateCamera(realDt);
     resize();
     draw();
+    const onTitle = state === 'title';
+    if (homeLink.hidden === onTitle) homeLink.hidden = !onTitle;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
