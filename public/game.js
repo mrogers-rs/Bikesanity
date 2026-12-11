@@ -1429,8 +1429,6 @@
     updateCamera(realDt);
     resize();
     draw();
-    const onTitle = state === 'title';
-    if (homeLink.hidden === onTitle) homeLink.hidden = !onTitle;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
