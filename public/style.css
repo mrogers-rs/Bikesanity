@@ -26,25 +26,13 @@ html, body {
   position: relative;
 }
 
-#home-link {
-  position: absolute;
-  left: 50%;
-  bottom: 4%;
-  transform: translateX(-50%);
-  padding: 6px 14px;
-  font-weight: bold;
-  font-size: clamp(11px, 2.2vw, 16px);
-  letter-spacing: 1px;
-  white-space: nowrap;
-  color: #ffd23f;
-  text-decoration: none;
-  background: rgba(12, 8, 36, 0.75);
-  border: 2px solid #ffd23f;
-  border-radius: 6px;
-  -webkit-tap-highlight-color: transparent;
-}
-#home-link:hover, #home-link:focus-visible { background: #ffd23f; color: #1a0a00; outline: none; }
-#home-link[hidden] { display: none; }
+/* Return to MikeroSoft Games: the MikeroSoft icon with a back arrow, bottom-left corner */
+.ms-home { position: absolute; left: 2%; bottom: 4%; z-index: 20; display: block; width: clamp(36px, 9vmin, 56px); height: clamp(36px, 9vmin, 56px); border-radius: 14px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); -webkit-tap-highlight-color: transparent; transition: transform .12s; }
+.ms-home img { display: block; width: 100%; height: 100%; }
+.ms-home:hover { transform: scale(1.06); }
+.ms-home:active { transform: scale(.92); }
+.ms-home:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.ms-home[hidden] { display: none; }
 
 #entry {
   position: absolute;
